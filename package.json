@@ -26,10 +26,10 @@
 		"typecheck": "tsc --noEmit",
 		"test": "bun test",
 		"check:package": "absolute-changelog check",
-		"prepublishOnly": "absolute-changelog check"
+		"prepublishOnly": "bun run check:package"
 	},
 	"devDependencies": {
-		"@absolutejs/changelog": "^0.5.1",
+		"@absolutejs/changelog": "^0.6.0",
 		"@types/node": "^22.0.0",
 		"typescript": "^5.9.3"
 	},
