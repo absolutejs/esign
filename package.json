@@ -1,0 +1,50 @@
+{
+	"name": "@absolutejs/esign",
+	"version": "0.0.1",
+	"description": "Provider-neutral e-signature requests, sessions, status reconciliation, and webhook contracts",
+	"type": "module",
+	"license": "BSL-1.1",
+	"author": "Alex Kahn",
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"CHANGELOG.md",
+		"LICENSE",
+		"README.md",
+		"changelog.json",
+		"dist"
+	],
+	"scripts": {
+		"build": "bun build src/index.ts --outdir dist --target node --external '@absolutejs/esign' && tsc --project tsconfig.build.json",
+		"typecheck": "tsc --noEmit",
+		"test": "bun test",
+		"check:package": "absolute-changelog check",
+		"prepublishOnly": "absolute-changelog check"
+	},
+	"devDependencies": {
+		"@absolutejs/changelog": "^0.5.1",
+		"@types/node": "^22.0.0",
+		"typescript": "^5.9.3"
+	},
+	"peerDependencies": {
+		"@absolutejs/linked-providers": ">=0.0.6 <0.1.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/absolutejs/esign.git"
+	},
+	"homepage": "https://github.com/absolutejs/esign",
+	"bugs": {
+		"url": "https://github.com/absolutejs/esign/issues"
+	}
+}
