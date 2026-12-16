@@ -1,0 +1,31 @@
+{
+  "contract": 2,
+  "identity": {
+    "name": "@absolutejs/esign",
+    "category": "esign",
+    "tagline": "Manage signature requests and reconcile signing status",
+    "description": "Provider-neutral e-signature requests, sessions, status reconciliation, and webhook contracts",
+    "docsUrl": "https://github.com/absolutejs/esign"
+  },
+  "discovery": {
+    "intents": ["manage signature requests and reconcile signing status"],
+    "keywords": ["esign"]
+  },
+  "integration": {
+    "mode": "code-first",
+    "description": "Import @absolutejs/esign in application code."
+  },
+  "settings": {
+    "type": "object",
+    "properties": {}
+  },
+  "wiring": [],
+  "requires": {
+    "peers": [
+      {
+        "name": "@absolutejs/linked-providers",
+        "range": ">=0.0.6 <0.1.0"
+      }
+    ]
+  }
+}
