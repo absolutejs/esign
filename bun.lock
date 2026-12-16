@@ -5,7 +5,7 @@
     "": {
       "name": "@absolutejs/esign",
       "devDependencies": {
-        "@absolutejs/changelog": "^0.6.0",
+        "@absolutejs/changelog": "^0.10.3",
         "@types/node": "^22.0.0",
         "typescript": "^5.9.3",
       },
@@ -15,7 +15,7 @@
     },
   },
   "packages": {
-    "@absolutejs/changelog": ["@absolutejs/changelog@0.6.0", "", { "dependencies": { "typescript": "^5.8.3" }, "bin": { "absolute-changelog": "dist/cli.js" } }, "sha512-bsCCN7PVubSQ07dcaZgoE8M46QDOYMz9+Idc//bmxZd2KRK2wG7W5jqAIvjotD7mZD/6pVfGyNCxE+VNoYguvA=="],
+    "@absolutejs/changelog": ["@absolutejs/changelog@0.10.3", "", { "dependencies": { "typescript": "^5.8.3" }, "bin": { "absolute-changelog": "dist/cli.js" } }, "sha512-gmDppNrcxGyyymcGBQ4odDmL3vYxGTlRposTprIe4T8fjJ+PHL6YGr0USeB21wdrYPCReC+DC2RfQU/eb2QMmQ=="],
 
     "@absolutejs/linked-providers": ["@absolutejs/linked-providers@0.0.7", "", {}, "sha512-psGUwqMQX/PZzbAqUVKzv/LnpG5j/k2NyRs6n9scHdajab0p7FwAkMYT75pzdYO24yVHXfntErcUwyYoAf4pVQ=="],
 
