@@ -11,6 +11,7 @@ import {
 import {
   clearESignHealthLog,
   createESignHealthChecks,
+  watchESignOAuth,
   watchESignProvider,
   type ESignHealthCheckName,
 } from "../src/health";
@@ -33,7 +34,9 @@ const provider = (status: () => number, id = "docusign"): ESignProvider => {
       id,
       `https://provider.test/${path}`,
       { method: "POST" },
-      { fetch: (async () => new Response("{}", { status: status() })) as never },
+      {
+        fetch: (async () => new Response("{}", { status: status() })) as never,
+      },
     );
   const agreement = (requestId: string): SignatureRequest => ({
     id: requestId,
@@ -199,10 +202,61 @@ describe("e-sign health", () => {
     expect(connection.observed?.failing).toEqual(["docusign:token"]);
   });
 
-  test("wrapping twice records once", async () => {
-    const esign = watchESignProvider(
-      watchESignProvider(provider(() => 200)),
+  test("connecting: the app's refused client secret fails at once, a person's refused grant warns", async () => {
+    const answering = (status: number) =>
+      watchESignOAuth("docusign", {
+        accounts: () =>
+          requestProvider(
+            "docusign",
+            "https://account.test/userinfo",
+            {},
+            {
+              fetch: (async () => new Response("{}", { status })) as never,
+            },
+          ),
+        authorizationUrl: () => "https://account.test/oauth/auth",
+        exchangeCode: () =>
+          requestProvider(
+            "docusign",
+            "https://account.test/token",
+            {},
+            {
+              fetch: (async () => new Response("{}", { status })) as never,
+            },
+          ),
+        refresh: () =>
+          requestProvider(
+            "docusign",
+            "https://account.test/token",
+            {},
+            {
+              fetch: (async () => new Response("{}", { status })) as never,
+            },
+          ),
+      });
+    // An expired refresh token: one person's connection.
+    await expect(answering(400).refresh("expired")).rejects.toThrow();
+    const grant = await run("esign_connection");
+    expect(grant.status).toBe("warn");
+    expect(grant.observed?.failing).toEqual(["docusign:oauth.refresh"]);
+    clearESignHealthLog();
+    // The same refusal on a person's own token for userinfo warns too.
+    await expect(answering(401).accounts("token")).rejects.toThrow();
+    expect((await run("esign_connection")).status).toBe("warn");
+    clearESignHealthLog();
+    // The token endpoint refusing the app's client ID and secret: nobody can
+    // connect, so once is enough.
+    expect(answering(401).authorizationUrl()).toContain("oauth");
+    await expect(answering(401).exchangeCode()).rejects.toThrow();
+    const client = await run("esign_connection");
+    expect(client.status).toBe("fail");
+    expect(client.message).toBe(
+      "Connecting or refreshing a linked e-sign account failed: the provider refuses the app's client ID and secret, so nobody can connect an account",
     );
+  });
+
+  test("wrapping twice records once", async () => {
+    const esign = watchESignProvider(watchESignProvider(provider(() => 200)));
     await sign(esign);
     expect((await run("esign_requests")).observed?.successes).toBe(1);
   });
@@ -213,9 +267,7 @@ describe("e-sign health", () => {
       exclude: ["esign_connection"],
       group: "Contracts",
     });
-    expect(checks.map((check) => check.name)).not.toContain(
-      "esign_connection",
-    );
+    expect(checks.map((check) => check.name)).not.toContain("esign_connection");
     expect(
       checks.find((check) => check.name === "esign_signing")?.describe,
     ).toMatchObject({ audience: "public", group: "Contracts" });

@@ -5,7 +5,7 @@ import {
   watchESignProvider,
 } from "./healthLog";
 
-export { watchESignProvider } from "./healthLog";
+export { watchESignOAuth, watchESignProvider } from "./healthLog";
 
 export type ESignStatus =
   | "draft"
