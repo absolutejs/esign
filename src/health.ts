@@ -28,6 +28,7 @@ import {
 
 export {
   clearESignHealthLog,
+  watchESignOAuth,
   watchESignProvider,
   type ESignHealthEvent,
 } from "./healthLog";
@@ -67,10 +68,13 @@ const DEFAULT_FAIL_AFTER = 3;
 const BROKEN_SHARE = 0.5;
 const ATTEMPTS_TO_JUDGE = 5;
 
-/* Nothing fails at once: credentials belong to one person's linked account. */
-const LASTING: readonly ESignHealthEvent["kind"][] = [];
+/* A person's refused token is their own connection; the app's refused client
+ * ID and secret stops everyone connecting, so one is enough. */
+const LASTING: readonly ESignHealthEvent["kind"][] = ["client"];
 const REASONS: Partial<Record<ESignFailureKind, string>> = {
   busy: ": the provider is rate limiting",
+  client:
+    ": the provider refuses the app's client ID and secret, so nobody can connect an account",
   credentials:
     ": the provider refuses the account's token (one person's connection, or the app's)",
   down: ": the provider can't be reached",
@@ -299,12 +303,12 @@ export const createESignHealthChecks = (options: ESignHealthOptions = {}) => {
     "esign_connection",
     {
       summary:
-        "Linked provider accounts can't be resolved or their tokens can't be refreshed. A person who never connected an account doesn't count; one whose token is refused warns.",
+        "Linked provider accounts can't be connected, resolved or refreshed. The provider refusing the app's client ID and secret fails at once, since nobody can connect. A person who never connected doesn't count; one whose token or grant is refused warns.",
       title: "Linked accounts",
     },
     () =>
       judge("connection", {
-        failed: "Getting a linked e-sign account's token failed",
+        failed: "Connecting or refreshing a linked e-sign account failed",
         working: "Linked accounts are reached",
       }),
   );

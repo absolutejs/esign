@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/esign",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Provider-neutral e-signature requests, sessions, status reconciliation, and webhook contracts",
   "type": "module",
   "license": "BUSL-1.1",

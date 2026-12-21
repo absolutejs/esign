@@ -12,6 +12,7 @@ export type ESignHealthSeries =
 
 export type ESignFailureKind =
   | "busy"
+  | "client"
   | "credentials"
   | "down"
   | "error"
@@ -319,6 +320,60 @@ export const watchESignProvider = <Provider extends { readonly id: string }>(
             throw error;
           },
         );
+      };
+    },
+  });
+};
+
+/* The token endpoint logs in with the app's client ID and secret, so a refused
+ * login there is the app's configuration; a refused grant (an expired or used
+ * code or refresh token) is one person's. */
+const oauthKind = (error: unknown): ESignFailureKind | "refused" => {
+  const kind = eSignFailureKind(error);
+  if (kind === "credentials") return "client";
+  if (kind === "rejected" || kind === "missing") return "credentials";
+  return kind;
+};
+
+const TOKEN_METHODS = new Set(["exchangeCode", "refresh"]);
+
+/**
+ * Record a provider's account-connection helper (`exchangeCode`, `refresh`,
+ * `accounts`) under linked accounts, keyed by the provider id and method.
+ * Building the sign-in link makes no request and isn't recorded.
+ */
+export const watchESignOAuth = <Helper extends object>(
+  providerId: string,
+  helper: Helper,
+): Helper => {
+  if (Reflect.get(helper, WATCHED) === true) return helper;
+  return new Proxy(helper, {
+    get: (target, property) => {
+      if (property === WATCHED) return true;
+      const value: unknown = Reflect.get(target, property, target);
+      if (
+        typeof value !== "function" ||
+        typeof property !== "string" ||
+        property === "authorizationUrl"
+      )
+        return typeof value === "function" ? value.bind(target) : value;
+      const key = `${providerId}:oauth.${property}`;
+      const fail = (error: unknown) => {
+        const kind = TOKEN_METHODS.has(property)
+          ? oauthKind(error)
+          : eSignFailureKind(error);
+        if (kind === "refused") recordESignSuccess("connection", key);
+        else recordESignProblem("connection", key, kind);
+      };
+      return async (...args: unknown[]) => {
+        try {
+          const result: unknown = await Reflect.apply(value, target, args);
+          recordESignSuccess("connection", key);
+          return result;
+        } catch (error) {
+          fail(error);
+          throw error;
+        }
       };
     },
   });

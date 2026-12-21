@@ -44,7 +44,7 @@ import { createESignHealthChecks } from "@absolutejs/esign/health";
 const checker = createHealthChecker({ checks: createESignHealthChecks() });
 ```
 
-Providers from `resolveESignProvider`, `linkedESignProvider` and `reconcileSignatureRequest`, and those the provider packages build, are recorded already; wrap any other with `watchESignProvider(provider)`. The caller's input, a document not signed yet or a provider never connected doesn't count. Each person links their own account, so a refused token warns rather than fails. No message holds a signer, document, agreement or token.
+Providers from `resolveESignProvider`, `linkedESignProvider` and `reconcileSignatureRequest`, and those the provider packages build, are recorded already; wrap any other with `watchESignProvider(provider)`, and an account-connection helper with `watchESignOAuth(providerId, helper)`. The caller's input, a document not signed yet or a provider never connected doesn't count. Each person links their own account, so a refused token warns rather than fails. No message holds a signer, document, agreement or token.
 
 | Check | Fails or warns when |
 | --- | --- |
@@ -53,7 +53,7 @@ Providers from `resolveESignProvider`, `linkedESignProvider` and `reconcileSigna
 | `esign_status` | Agreement status can't be read, or the provider's answer doesn't match the saved agreement. |
 | `esign_downloads` | Signed documents or audit trails can't be downloaded. |
 | `esign_webhooks` | Provider callbacks stop verifying (an out-of-date webhook secret). One forged request doesn't count. |
-| `esign_connection` | Linked accounts can't be resolved or their tokens can't be refreshed. |
+| `esign_connection` | Linked accounts can't be connected, resolved or refreshed. The provider refusing the app's client ID and secret fails at once; a person's refused token or grant warns. |
 
 Options: `windowMs` (15 min), `failAfter` (3), `graceMs` (2 min), `exclude`, `describe` and `group`. `@absolutejs/health` is an optional peer.
 
