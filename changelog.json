@@ -5,6 +5,21 @@
 		{
 			"changes": [
 				{
+					"detail": "`@absolutejs/esign/health` exports `createESignHealthChecks` for `@absolutejs/health`: six described checks covering sending and cancelling agreements, signing sessions, agreement status (including provider answers that don't match the saved agreement), signed document downloads, provider callbacks that stop verifying (one forged request doesn't count), and linked account tokens. `watchESignProvider` records every call to a provider by its id and method; `resolveESignProvider`, `linkedESignProvider` and `reconcileSignatureRequest` apply it themselves. The caller's input, a document not signed yet or a provider never connected is esign working. Each person links their own account, so a refused token warns rather than fails. No message holds a signer, document, agreement or token. `@absolutejs/health` is an optional peer.",
+					"kind": "added",
+					"summary": "Health checks for sending, signing, status, downloads, callbacks and linked accounts",
+					"symbols": [
+						"createESignHealthChecks",
+						"watchESignProvider"
+					]
+				}
+			],
+			"date": "2026-12-21",
+			"version": "0.0.4"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Expose a contract 2 package manifest for discovery by developers, agent catalogs and Doctor."
 				}

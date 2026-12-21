@@ -33,6 +33,30 @@ Dropbox Sign's event hash authenticates event time and type, not every payload f
 
 HTTP errors exclude vendor response bodies and access tokens. Creation POSTs are never automatically retried. All HTTP requests have bounded timeouts. Callback routes should enforce body-size limits and return each adapter's `webhookAcknowledgement` after durable processing.
 
+## Health checks
+
+`@absolutejs/esign/health` gives `@absolutejs/health` six described checks. All are for the team.
+
+```ts
+import { createHealthChecker } from "@absolutejs/health";
+import { createESignHealthChecks } from "@absolutejs/esign/health";
+
+const checker = createHealthChecker({ checks: createESignHealthChecks() });
+```
+
+Providers from `resolveESignProvider`, `linkedESignProvider` and `reconcileSignatureRequest`, and those the provider packages build, are recorded already; wrap any other with `watchESignProvider(provider)`. The caller's input, a document not signed yet or a provider never connected doesn't count. Each person links their own account, so a refused token warns rather than fails. No message holds a signer, document, agreement or token.
+
+| Check | Fails or warns when |
+| --- | --- |
+| `esign_requests` | Agreements can't be sent or cancelled. 3 in a row, or half of 5 or more, fails. |
+| `esign_signing` | Signing sessions can't be opened, so signers can't sign. |
+| `esign_status` | Agreement status can't be read, or the provider's answer doesn't match the saved agreement. |
+| `esign_downloads` | Signed documents or audit trails can't be downloaded. |
+| `esign_webhooks` | Provider callbacks stop verifying (an out-of-date webhook secret). One forged request doesn't count. |
+| `esign_connection` | Linked accounts can't be resolved or their tokens can't be refreshed. |
+
+Options: `windowMs` (15 min), `failAfter` (3), `graceMs` (2 min), `exclude`, `describe` and `group`. `@absolutejs/health` is an optional peer.
+
 ## Development
 
 `bun run build`, `bun run typecheck`; adapter contract tests live in `../esign-adapters/test`. Tests inject `fetch` and make no external requests. Live account and sandbox acceptance tests are required before enabling a provider for real agreements.
