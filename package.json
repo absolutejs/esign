@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/esign",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Provider-neutral e-signature requests, sessions, status reconciliation, and webhook contracts",
   "type": "module",
   "license": "BUSL-1.1",
@@ -12,6 +12,11 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./health": {
+      "types": "./dist/health.d.ts",
+      "import": "./dist/health.js",
+      "default": "./dist/health.js"
     },
     "./manifest": {
       "types": "./manifest.d.mts",
@@ -31,18 +36,20 @@
     "manifest.d.mts"
   ],
   "scripts": {
-    "build": "bun build src/index.ts --outdir dist --target node --external '@absolutejs/esign' && tsc --project tsconfig.build.json",
+    "build": "bun build src/index.ts src/health.ts --outdir dist --target node --external '@absolutejs/esign' && tsc --project tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "check:package": "absolute-changelog check",
+    "check:package": "bun run typecheck && bun run test && bun run build && absolute-changelog check",
     "prepublishOnly": "bun run check:package"
   },
   "devDependencies": {
-    "@absolutejs/changelog": "^0.10.3",
+    "@absolutejs/changelog": "^0.10.6",
+    "@absolutejs/health": "0.7.0",
     "@types/node": "^22.0.0",
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
+    "@absolutejs/health": ">=0.6.0 <0.8.0",
     "@absolutejs/linked-providers": ">=0.0.6 <0.1.0"
   },
   "publishConfig": {
@@ -58,5 +65,10 @@
   },
   "absolutejs": {
     "manifestContract": 2
+  },
+  "peerDependenciesMeta": {
+    "@absolutejs/health": {
+      "optional": true
+    }
   }
 }

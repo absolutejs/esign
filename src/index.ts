@@ -1,4 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import {
+  recordESignProblem,
+  watchESign,
+  watchESignProvider,
+} from "./healthLog";
+
+export { watchESignProvider } from "./healthLog";
 
 export type ESignStatus =
   | "draft"
@@ -261,17 +268,19 @@ export const reconcileSignatureRequest = async (
   id: string,
   expectedReference?: string,
 ) => {
-  const current = await provider.getRequest(id);
+  const current = await watchESignProvider(provider).getRequest(id);
   if (
     current.id !== id ||
     current.provider !== provider.id ||
     (expectedReference && current.reference !== expectedReference)
-  )
+  ) {
+    recordESignProblem("status", `${provider.id}:match`, "invalid");
     throw new ESignError(
       provider.id,
       "invalid_response",
       "The provider response does not match the saved agreement.",
     );
+  }
   return current;
 };
 export const resolveESignProvider = (
@@ -285,7 +294,7 @@ export const resolveESignProvider = (
       "unsupported",
       "This e-sign provider is not connected.",
     );
-  return provider;
+  return watchESignProvider(provider);
 };
 export type OAuthTokens = {
   accessToken: string;
@@ -302,12 +311,19 @@ export const linkedESignProvider = async (
     token: AccessTokenSource,
   ) => ESignProvider,
 ) => {
-  const credential = await resolver.resolveCredential({
-    ownerRef: input.ownerRef,
-    connectorProvider: input.provider,
-    bindingId: input.bindingId,
-    purpose: "interactive_test",
-  });
+  // Recorded for `@absolutejs/esign/health`. An owner without a connection
+  // is the app's flow, not a failure; a resolver or token refresh failing is.
+  const credential = await watchESign(
+    "connection",
+    `${input.provider}:credential`,
+    () =>
+      resolver.resolveCredential({
+        ownerRef: input.ownerRef,
+        connectorProvider: input.provider,
+        bindingId: input.bindingId,
+        purpose: "interactive_test",
+      }),
+  );
   if (
     !credential ||
     credential.ownerRef !== input.ownerRef ||
@@ -318,10 +334,15 @@ export const linkedESignProvider = async (
       "unauthorized",
       "Connect your e-sign provider account first.",
     );
-  return factory(
-    credential,
-    async () =>
-      (await resolver.getAccessToken(credential, { minValidityMs: 60000 }))
-        .accessToken,
+  return watchESignProvider(
+    factory(
+      credential,
+      async () =>
+        (
+          await watchESign("connection", `${input.provider}:token`, () =>
+            resolver.getAccessToken(credential, { minValidityMs: 60000 }),
+          )
+        ).accessToken,
+    ),
   );
 };
