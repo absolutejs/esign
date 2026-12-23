@@ -1,3 +1,4 @@
+import { requireScopedResolver } from "@absolutejs/linked-providers";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   recordESignProblem,
@@ -313,36 +314,46 @@ export const linkedESignProvider = async (
 ) => {
   // Recorded for `@absolutejs/esign/health`. An owner without a connection
   // is the app's flow, not a failure; a resolver or token refresh failing is.
-  const credential = await watchESign(
-    "connection",
-    `${input.provider}:credential`,
-    () =>
-      resolver.resolveCredential({
-        ownerRef: input.ownerRef,
-        connectorProvider: input.provider,
-        bindingId: input.bindingId,
-        purpose: "interactive_test",
-      }),
-  );
-  if (
-    !credential ||
-    credential.ownerRef !== input.ownerRef ||
-    credential.connectorProvider !== input.provider
-  )
-    throw new ESignError(
-      input.provider,
-      "unauthorized",
-      "Connect your e-sign provider account first.",
+  const resolve = async () => {
+    requireScopedResolver(resolver);
+    const credential = await watchESign(
+      "connection",
+      `${input.provider}:credential`,
+      () =>
+        resolver.resolveCredential({
+          ownerRef: input.ownerRef,
+          connectorProvider: input.provider,
+          bindingId: input.bindingId,
+          purpose: "interactive_test",
+        }),
     );
+    if (
+      !credential ||
+      credential.ownerRef !== input.ownerRef ||
+      credential.connectorProvider !== input.provider
+    )
+      throw new ESignError(
+        input.provider,
+        "unauthorized",
+        "Connect your e-sign provider account first.",
+      );
+    return credential;
+  };
+  const credential = await resolve();
   return watchESignProvider(
-    factory(
-      credential,
-      async () =>
-        (
-          await watchESign("connection", `${input.provider}:token`, () =>
-            resolver.getAccessToken(credential, { minValidityMs: 60000 }),
-          )
-        ).accessToken,
-    ),
+    factory(credential, async () => {
+      const current = await resolve();
+      if (
+        current.bindingId !== credential.bindingId ||
+        current.grantId !== credential.grantId ||
+        current.externalAccountId !== credential.externalAccountId
+      )
+        throw Error("Linked e-sign account changed");
+      return (
+        await watchESign("connection", input.provider + ":token", () =>
+          resolver.getAccessToken(current, { minValidityMs: 60000 }),
+        )
+      ).accessToken;
+    }),
   );
 };

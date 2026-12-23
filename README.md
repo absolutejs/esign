@@ -60,3 +60,7 @@ Options: `windowMs` (15 min), `failAfter` (3), `graceMs` (2 min), `exclude`, `de
 ## Development
 
 `bun run build`, `bun run typecheck`; adapter contract tests live in `../esign-adapters/test`. Tests inject `fetch` and make no external requests. Live account and sandbox acceptance tests are required before enabling a provider for real agreements.
+
+## Migrating linked accounts
+
+Supply a trusted ScopedLinkedResolver from @absolutejs/linked-providers 0.1 for each tenant, owner, grant, binding, external account and purpose. Set exact scopes and a lease ceiling longer than the requested minimum validity. Recheck permissions on every lease. Stop old workers and adopt existing accounts offline through reviewLinkedAccount. Reauthorize any uncertain account. Pending rotations require reviewed recovery. Only offline test doubles may specify mode "synthetic".

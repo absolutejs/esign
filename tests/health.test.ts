@@ -171,6 +171,7 @@ describe("e-sign health", () => {
     };
     const resolver = (connected: boolean) =>
       ({
+        mode: "synthetic" as const,
         getAccessToken: async () => {
           throw Object.assign(new Error("invalid_grant"), { status: 400 });
         },

@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/esign",
-  "version": "0.0.5",
+  "version": "0.1.0",
   "description": "Provider-neutral e-signature requests, sessions, status reconciliation, and webhook contracts",
   "type": "module",
   "license": "BUSL-1.1",
@@ -50,7 +50,7 @@
   },
   "peerDependencies": {
     "@absolutejs/health": ">=0.6.0 <0.8.0",
-    "@absolutejs/linked-providers": ">=0.0.6 <0.1.0"
+    "@absolutejs/linked-providers": "0.1.0"
   },
   "publishConfig": {
     "access": "public"

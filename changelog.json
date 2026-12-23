@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "changed",
+					"summary": "Resolve a fresh scoped account before each linked signature token lease",
+					"symbols": [
+						"linkedESignProvider"
+					]
+				}
+			],
+			"date": "2026-12-23",
+			"version": "0.1.0"
+		},
+		{
+			"changes": [
+				{
 					"detail": "`watchESignOAuth(providerId, helper)` records a provider's account-connection helper (code exchange, token refresh, account list) in the `esign_connection` check. The token endpoint logs in with the app's client ID and secret, so the provider refusing them fails the check at once (nobody can connect); a refused code or refresh token is one person's and warns. The DocuSign and Dropbox Sign packages apply it themselves.",
 					"kind": "added",
 					"summary": "Account connections are recorded, and a refused app client secret fails at once",
