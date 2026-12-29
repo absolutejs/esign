@@ -131,9 +131,11 @@ export const requestProvider = async (
   options: ProviderHttpOptions = {},
 ) => {
   // Do not automatically retry POSTs: an ambiguous timeout may have created a request.
+  init.signal?.throwIfAborted();
+  const deadline = AbortSignal.timeout(options.timeoutMs ?? 30000);
   const response = await (options.fetch ?? fetch)(url, {
     ...init,
-    signal: init.signal ?? AbortSignal.timeout(options.timeoutMs ?? 30000),
+    signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline,
     redirect: "error",
   });
   if (!response.ok) {
@@ -273,7 +275,7 @@ export const reconcileSignatureRequest = async (
   if (
     current.id !== id ||
     current.provider !== provider.id ||
-    (expectedReference && current.reference !== expectedReference)
+    (expectedReference !== undefined && current.reference !== expectedReference)
   ) {
     recordESignProblem("status", `${provider.id}:match`, "invalid");
     throw new ESignError(
@@ -330,7 +332,9 @@ export const linkedESignProvider = async (
     if (
       !credential ||
       credential.ownerRef !== input.ownerRef ||
-      credential.connectorProvider !== input.provider
+      credential.connectorProvider !== input.provider ||
+      (input.bindingId !== undefined &&
+        credential.bindingId !== input.bindingId)
     )
       throw new ESignError(
         input.provider,
@@ -340,20 +344,25 @@ export const linkedESignProvider = async (
     return credential;
   };
   const credential = await resolve();
-  return watchESignProvider(
-    factory(credential, async () => {
-      const current = await resolve();
-      if (
-        current.bindingId !== credential.bindingId ||
-        current.grantId !== credential.grantId ||
-        current.externalAccountId !== credential.externalAccountId
+  const provider = factory(credential, async () => {
+    const current = await resolve();
+    if (
+      current.bindingId !== credential.bindingId ||
+      current.grantId !== credential.grantId ||
+      current.externalAccountId !== credential.externalAccountId
+    )
+      throw Error("Linked e-sign account changed");
+    return (
+      await watchESign("connection", input.provider + ":token", () =>
+        resolver.getAccessToken(current, { minValidityMs: 60000 }),
       )
-        throw Error("Linked e-sign account changed");
-      return (
-        await watchESign("connection", input.provider + ":token", () =>
-          resolver.getAccessToken(current, { minValidityMs: 60000 }),
-        )
-      ).accessToken;
-    }),
-  );
+    ).accessToken;
+  });
+  if (provider.id !== input.provider)
+    throw new ESignError(
+      input.provider,
+      "invalid_response",
+      "The signing provider does not match the linked account.",
+    );
+  return watchESignProvider(provider);
 };
